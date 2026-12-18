@@ -3,6 +3,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
+from hos import elapsed_s, schedule
 from sampling import EARTH_RADIUS_MILES, haversine_miles, sample_checkpoints
 
 UTC = timezone.utc
@@ -126,6 +127,21 @@ def test_fewer_than_two_coords_raises(coords):
 def test_zero_length_route_raises():
     with pytest.raises(ValueError):
         sample_checkpoints([(1.0, 1.0), (1.0, 1.0)], 7200, DEPART, 25)
+
+
+def test_hos_stops_delay_eta_after_drive_points():
+    duration = 24 * 3600
+    coords = equator_route(1000)
+    plain = {c.mile: c for c in sample_checkpoints(coords, duration, DEPART, 25)}
+    stops = schedule(duration)
+    with_stops = {
+        c.mile: c for c in sample_checkpoints(
+            coords, duration, DEPART, 25, time_offset=lambda drive: elapsed_s(drive, stops)
+        )
+    }
+    assert with_stops[0.0].eta == DEPART
+    assert (with_stops[400.0].eta - plain[400.0].eta).total_seconds() == pytest.approx(1800)
+    assert (with_stops[600.0].eta - plain[600.0].eta).total_seconds() == pytest.approx(10.5 * 3600)
 
 
 def test_naive_departure_raises():

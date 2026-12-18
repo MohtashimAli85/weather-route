@@ -1,5 +1,6 @@
 import bisect
 import math
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
@@ -46,6 +47,8 @@ def sample_checkpoints(
     total_duration_s: float,
     departure: datetime,
     interval_miles: float,
+    *,
+    time_offset: Callable[[float], float] | None = None,
 ) -> list[Checkpoint]:
     if interval_miles not in VALID_INTERVALS:
         raise ValueError(f"interval_miles must be one of {VALID_INTERVALS}, got {interval_miles}")
@@ -73,6 +76,7 @@ def sample_checkpoints(
         lat, lon = _position_at(coords, cum, mile)
         left = 0.0 if i == 0 else (miles[i - 1] + mile) / 2
         right = total if i == last else (mile + miles[i + 1]) / 2
-        eta = departure_utc + timedelta(seconds=total_duration_s * mile / total)
+        drive = total_duration_s * mile / total
+        eta = departure_utc + timedelta(seconds=time_offset(drive) if time_offset else drive)
         checkpoints.append(Checkpoint(i, lat, lon, mile, eta, right - left))
     return checkpoints
