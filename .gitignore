@@ -47,3 +47,6 @@ __pycache__/
 .pytest_cache/
 backend/.venv/
 *.pyc
+
+.venv/
+/public/maplibre-gl-worker.mjs

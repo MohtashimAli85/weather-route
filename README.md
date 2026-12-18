@@ -37,15 +37,35 @@ Routes crossing a No Travel checkpoint rank below all others. Then: fewest Sever
 
 ## What exists
 
-`backend/engine/` is pure Python with no dependencies and 118 passing tests:
+`backend/` is a Django 6 project with no database. Modules:
 
-- `risk.py`: `classify` and `classify_components` (Level enum LOW..NO_TRAVEL).
-- `sampling.py`: `sample_checkpoints` places checkpoints along a polyline with ETA (constant speed over the route) and `miles_covered` per checkpoint (half interval either side, sums to the route length).
-- `ranking.py`: `score_route`, `rank_routes`, `recommend` (returns best, do_not_drive and a plain-English reason).
+- `routing/client.py`: openrouteservice directions (60 s timeout), with `radiuses: -1` so waypoints snap to roads.
+- `routing/candidates.py`: 4 candidates run in parallel, `select_distinct` keeps up to 3.
+- `routing/geocode.py`: pelias search, US only.
+- `weather/client.py`: Open-Meteo, hourly `wind_speed_10m` in mph, rain and snowfall in inches, 100 points per request.
+- `plan/validation.py`: request validation.
+- `plan/services.py`: in-memory route cache (1 h TTL, 64 entries per process); per-checkpoint risk, route scores, recommendation, 48 h corridor heatmap, route geometry.
+- `plan/corridor.py`: heatmap grid, 30 mi radius, at most 150 points.
+- `plan/views.py`: `POST /api/plan`.
+- `plan/geocode_views.py`: `GET /api/geocode?q=`.
+- `engine/` unchanged: `risk.py`, `sampling.py`, `ranking.py`.
 
-Run tests: `cd backend && python3 -m venv .venv && .venv/bin/pip install pytest && .venv/bin/python -I -m pytest -q engine`
+`app/`, `components/` and `lib/` are the Next.js 16 frontend: trip form (place search, departure, load, interval), route cards with selection and a do-not-drive banner, a MapLibre map (keyless OpenFreeMap style) with route lines, checkpoints and a heatmap layer, plus a 48-hour slider and heatmap toggle. The map loads with `next/dynamic` `ssr: false`.
 
-Not built yet: Django project and endpoint, routing client, geocoding client, weather client, the map UI, deployment.
+Not done: no browser test yet, Vercel or Hugging Face deployment not done, weather risk uses sampled Open-Meteo data (no historical).
+
+## Running locally
+
+- Backend: `cd backend && python3 -m venv .venv && .venv/bin/pip install -r requirements.txt`
+- Set environment: `ORS_API_KEY` (from `.env.local`, never commit it), and `DJANGO_DEBUG=1` for local development (otherwise `DJANGO_SECRET_KEY` must be set).
+- Start Django: `cd backend && DJANGO_DEBUG=1 .venv/bin/python manage.py runserver 127.0.0.1:8000`
+- Frontend: `npm install`, then `npm run dev` (port 3000). Next rewrites `/api/*` to Django on 127.0.0.1:8000 in development. Open http://localhost:3000.
+
+## Tests
+
+- Frontend: `npm test` (vitest), `npx tsc --noEmit`, `npm run lint`, `npm run build`.
+- Backend Django and routing/weather tests: `cd backend && DJANGO_DEBUG=1 .venv/bin/python manage.py test`
+- Engine tests: `cd backend && .venv/bin/python -I -m pytest -q engine`
 
 ## External APIs
 
@@ -72,10 +92,15 @@ Drop near-duplicates by geometry overlap and keep the 3 most distinct. Verified 
 - Fetch all 48 forecast hours once, then let the slider switch between them client-side with no network call while dragging.
 - MapLibre GL (WebGL) for a smooth heatmap and slider.
 - No database. Each request calls routing and weather, computes, returns.
+- Wind risk uses sustained wind (`wind_speed_10m`). Gusts are not used.
+- Rain and snow are read at the forecast hour at or after the ETA, because Open-Meteo reports precipitation as sums over the preceding hour.
+- Weather points are grouped to 2 decimal places (about 1 km) before requesting.
+- Route geometry is capped at 1500 points per route for the payload.
+- Route cache is per server process only; a cold request takes about 40 s locally and a warm one about 2.5 s.
 
 ## Deployment
 
-Vercel Hobby plan, no card needed: Next.js frontend plus Django as a Python serverless function in the same project. Free functions have a time limit, so measure a full request. Backup if too slow: Hugging Face Space running Django in Docker.
+Vercel Hobby plan, no card needed: Next.js frontend plus Django as a Python serverless function in the same project. Free functions have a time limit, so measure a full request. Backup if too slow: Hugging Face Space running Django in Docker. Deployment target is not decided yet; the cold request time above decides between Vercel Hobby and the Hugging Face fallback.
 
 ## Rules for working in this repo
 
