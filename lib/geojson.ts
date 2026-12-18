@@ -1,4 +1,5 @@
 import type { Heatmap, LevelName, PlannedRoute } from "@/lib/types";
+import { intensity } from "@/lib/heatmap-intensity";
 import { pointAlong } from "@/lib/truck";
 
 export type Position = [number, number];
@@ -121,6 +122,7 @@ export function heatmapPoints(heatmap: Heatmap): FeatureCollection<HeatmapProps>
       properties: Object.fromEntries([
         ...point.levels.map((level, hour) => [`h${hour}`, level]),
         ...point.wind.map((wind, hour) => [`w${hour}`, wind]),
+        ...point.wind.map((wind, hour) => [`i${hour}`, Math.round(intensity(wind, point.rain[hour], point.snow[hour]) * 1000) / 1000]),
       ]),
     })),
   };
@@ -140,6 +142,11 @@ export function heatmapLevelExpression(hour: number): unknown {
 export function heatmapWindExpression(hour: number): unknown {
   assertHour(hour);
   return ["get", `w${hour}`];
+}
+
+export function heatmapIntensityExpression(hour: number): unknown {
+  assertHour(hour);
+  return ["get", `i${hour}`];
 }
 
 export function formatEta(iso: string): string {

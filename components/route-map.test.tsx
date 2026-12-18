@@ -259,13 +259,20 @@ describe("RouteMap", () => {
     expect(map.sources.heatmap.setData).not.toHaveBeenCalled();
   });
 
-  it("updates the heatmap opacity when the hour changes", async () => {
+  it("drives the heatmap opacity from the hour's intensity", async () => {
+    const { map } = await renderLoadedMap({ heatmap });
+    expect(map.layers.heatmap).toMatchObject({ paint: { "circle-opacity": ["+", 0.2, ["*", 0.7, ["get", "i0"]]] } });
+  });
+
+  it("updates the heatmap opacity when the hour changes, without resetting the source", async () => {
     const { map, rerender } = await renderLoadedMap({ heatmap });
     map.setPaintProperty.mockClear();
+    map.sources.heatmap.setData.mockClear();
 
     rerender(<RouteMap {...baseProps} heatmap={heatmap} hour={5} />);
 
-    expect(map.setPaintProperty).toHaveBeenCalledWith("heatmap", "circle-opacity", expect.anything());
+    expect(map.setPaintProperty).toHaveBeenCalledWith("heatmap", "circle-opacity", ["+", 0.2, ["*", 0.7, ["get", "i5"]]]);
+    expect(map.sources.heatmap.setData).not.toHaveBeenCalled();
   });
 
   it("toggles heatmap visibility", async () => {

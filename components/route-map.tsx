@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import type { GeoJSONSource, Map as MapLibreMap, LayerSpecification, ExpressionSpecification, Popup as MapLibrePopup } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { checkpointPoints, formatEta, heatmapLevelExpression, heatmapPoints, heatmapWindExpression, routeLines, stopPoints, type CheckpointProps, type StopProps } from "@/lib/geojson";
+import { checkpointPoints, formatEta, heatmapIntensityExpression, heatmapLevelExpression, heatmapPoints, routeLines, stopPoints, type CheckpointProps, type StopProps } from "@/lib/geojson";
 import { LEVEL_COLORS, LEVEL_LABELS } from "@/lib/risk";
 import type { TruckPosition } from "@/lib/truck";
 import type { Heatmap, PlannedRoute } from "@/lib/types";
@@ -50,11 +50,7 @@ function heatmapColor(hour: number): ExpressionSpecification {
 }
 
 function heatmapOpacity(hour: number): ExpressionSpecification {
-  return [
-    "max",
-    ["interpolate", ["linear"], heatmapWindExpression(hour), 0, 0.08, 25, 0.4, 55, 0.7],
-    ["match", heatmapLevelExpression(hour), 1, 0.5, 2, 0.6, 3, 0.7, 4, 0.75, 0],
-  ] as ExpressionSpecification;
+  return ["+", 0.2, ["*", 0.7, heatmapIntensityExpression(hour)]] as ExpressionSpecification;
 }
 
 function truckData(truck: TruckPosition | null | undefined) {
