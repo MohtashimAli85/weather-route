@@ -218,11 +218,16 @@ class GeometryTest(unittest.TestCase):
         for route in result["routes"]:
             self.assertEqual(route["geometry"][0], [ORIGIN[1], ORIGIN[0]])
 
-    def test_long_route_is_downsampled_keeping_endpoints(self):
+    def test_typical_route_is_sent_unthinned(self):
         coords = [(32.0 + i * 0.0001, -96.0 + i * 0.0001) for i in range(5000)]
-        route = Route(coords=tuple(coords), distance_m=1000.0, duration_s=100.0)
-        geometry = services._geometry(route.coords)
+        geometry = services._geometry(coords)
+        self.assertEqual(len(geometry), 5000)
+
+    def test_route_over_limit_is_thinned_keeping_endpoints(self):
+        coords = [(32.0 + i * 0.0001, -96.0 + i * 0.0001) for i in range(9000)]
+        geometry = services._geometry(coords)
         self.assertEqual(len(geometry), services.MAX_GEOMETRY_POINTS)
+        self.assertEqual(services.MAX_GEOMETRY_POINTS, 8000)
         self.assertEqual(geometry[0], [round(coords[0][1], 5), round(coords[0][0], 5)])
         self.assertEqual(geometry[-1], [round(coords[-1][1], 5), round(coords[-1][0], 5)])
 
