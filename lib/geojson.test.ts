@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import type { Heatmap, PlannedRoute } from "@/lib/types";
-import { routeLines, checkpointPoints, stopPoints, heatmapPoints, heatmapLevelExpression, heatmapWindExpression, formatEta } from "@/lib/geojson";
+import { routeLines, checkpointPoints, stopPoints, heatmapPoints, heatmapLevelExpression, heatmapWindExpression, heatmapIntensityExpression, formatEta } from "@/lib/geojson";
+import { intensity } from "@/lib/heatmap-intensity";
 
 const checkpoint = (index: number, lat: number, lon: number) => ({
   index,
@@ -117,7 +118,38 @@ describe("heatmapPoints", () => {
     const props = heatmapPoints(heatmap).features[0].properties;
     expect(props.w0).toBe(wind[0]);
     expect(props.w47).toBe(wind[47]);
-    expect(Object.keys(props)).toHaveLength(96);
+    expect(Object.keys(props)).toHaveLength(144);
+  });
+
+  it("adds an i<hour> intensity property equal to intensity() of that hour's inputs", () => {
+    const heatmap: Heatmap = {
+      start: "2026-12-19T08:00:00Z",
+      hours: 48,
+      points: [
+        {
+          lat: 40,
+          lon: -100,
+          levels: Array(48).fill(0),
+          wind: Array.from({ length: 48 }, (_, hour) => (hour === 0 ? 11 : 27.5)),
+          rain: Array.from({ length: 48 }, (_, hour) => (hour === 47 ? 0.5 : 0)),
+          snow: Array(48).fill(0),
+        },
+      ],
+    };
+    const props = heatmapPoints(heatmap).features[0].properties;
+    expect(props.i0).toBe(intensity(11, 0, 0));
+    expect(props.i0).toBe(0.2);
+    expect(props.i47).toBe(0.5);
+    expect(props.i5).toBe(0.5);
+  });
+
+  it("rounds intensity to 3 decimals", () => {
+    const heatmap: Heatmap = {
+      start: "2026-12-19T08:00:00Z",
+      hours: 48,
+      points: [{ lat: 40, lon: -100, levels: Array(48).fill(0), wind: [1], rain: [0], snow: [0] }],
+    };
+    expect(heatmapPoints(heatmap).features[0].properties.i0).toBe(0.018);
   });
 });
 
@@ -142,6 +174,18 @@ describe("heatmapWindExpression", () => {
     expect(() => heatmapWindExpression(48)).toThrow(RangeError);
     expect(() => heatmapWindExpression(-1)).toThrow(RangeError);
     expect(() => heatmapWindExpression(1.5)).toThrow(RangeError);
+  });
+});
+
+describe("heatmapIntensityExpression", () => {
+  it("returns a get-expression for the intensity property", () => {
+    expect(heatmapIntensityExpression(3)).toEqual(["get", "i3"]);
+  });
+
+  it("throws RangeError outside 0..47", () => {
+    expect(() => heatmapIntensityExpression(48)).toThrow(RangeError);
+    expect(() => heatmapIntensityExpression(-1)).toThrow(RangeError);
+    expect(() => heatmapIntensityExpression(1.5)).toThrow(RangeError);
   });
 });
 
