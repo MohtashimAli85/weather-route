@@ -2,6 +2,7 @@ import math
 from concurrent.futures import ThreadPoolExecutor
 
 from engine.sampling import haversine_miles
+from routing.spur import trim_spurs
 
 MILES_PER_DEG_LAT = 69.0
 SAMPLE_POINTS = 200
@@ -38,7 +39,8 @@ def build_candidates(origin, destination, fetch):
             executor.submit(fetch, [origin, left, destination], "fastest"),
             executor.submit(fetch, [origin, right, destination], "fastest"),
         ]
-        return [future.result() for future in futures]
+        fastest, shortest, left_route, right_route = [future.result() for future in futures]
+    return [fastest, shortest, trim_spurs(left_route), trim_spurs(right_route)]
 
 
 def _sample(coords):
