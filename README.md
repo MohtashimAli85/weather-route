@@ -100,7 +100,20 @@ Drop near-duplicates by geometry overlap and keep the 3 most distinct. Verified 
 
 ## Deployment
 
-Vercel Hobby plan, no card needed: Next.js frontend plus Django as a Python serverless function in the same project. Free functions have a time limit, so measure a full request. Backup if too slow: Hugging Face Space running Django in Docker. Deployment target is not decided yet; the cold request time above decides between Vercel Hobby and the Hugging Face fallback.
+The app is deployed as two Vercel projects, both built from this one repository:
+
+1. API project: Root Directory `backend`. Environment variables:
+   - `DJANGO_SECRET_KEY`: a long random string
+   - `DJANGO_DEBUG`: `0`
+   - `ALLOWED_HOSTS`: the API domain, e.g. `api-name.vercel.app`
+   - `ORS_API_KEY`: your openrouteservice key
+   - `CORS_ALLOWED_ORIGINS`: the web app's full origin, e.g. `https://web-name.vercel.app`, comma-separated if there are several
+2. Web project: Root Directory `.` (the repository root). Environment variable:
+   - `NEXT_PUBLIC_API_URL`: the API project's full origin, e.g. `https://api-name.vercel.app` (no trailing slash)
+
+A plan request takes about 40 to 50 seconds, so the web app does not proxy it through its own server. `NEXT_PUBLIC_API_URL` points the browser straight at the API, and `CORS_ALLOWED_ORIGINS` lets only the web app's origin call it.
+
+In local development, leave `NEXT_PUBLIC_API_URL` unset. Next rewrites `/api/*` to 127.0.0.1:8000.
 
 ## Rules for working in this repo
 

@@ -1,5 +1,7 @@
 import type { Place, PlanRequest, PlanResponse } from "@/lib/types";
 
+const API_BASE = (process.env.NEXT_PUBLIC_API_URL ?? "").replace(/\/+$/, "");
+
 export class ApiError extends Error {
   status: number;
 
@@ -35,7 +37,7 @@ async function ensureOk(response: Response): Promise<void> {
 }
 
 export async function fetchPlan(request: PlanRequest, signal?: AbortSignal): Promise<PlanResponse> {
-  const response = await send("/api/plan", {
+  const response = await send(`${API_BASE}/api/plan`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(request),
@@ -46,7 +48,7 @@ export async function fetchPlan(request: PlanRequest, signal?: AbortSignal): Pro
 }
 
 export async function searchPlaces(q: string, signal?: AbortSignal): Promise<Place[]> {
-  const response = await send("/api/geocode?" + new URLSearchParams({ q }), { signal });
+  const response = await send(`${API_BASE}/api/geocode?` + new URLSearchParams({ q }), { signal });
   await ensureOk(response);
   const body = (await response.json()) as { results: Place[] };
   return body.results;
