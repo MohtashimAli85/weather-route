@@ -83,6 +83,15 @@ def _fmt(value: float) -> str:
     return f"{rounded:.1f}" if round(rounded, 1) == rounded else f"{rounded:.2f}"
 
 
+def _fmt_duration(seconds: float) -> str:
+    hours = int(seconds // 3600)
+    minutes = int(round((seconds % 3600) / 60))
+    if minutes == 60:
+        hours += 1
+        minutes = 0
+    return f"{hours}h {minutes}m"
+
+
 def _decide(best: RouteScore, runner: RouteScore) -> str:
     if best.no_travel != runner.no_travel:
         return "Runner-up crosses a no-travel checkpoint"
@@ -93,7 +102,7 @@ def _decide(best: RouteScore, runner: RouteScore) -> str:
     if _r(best.avg_risk) != _r(runner.avg_risk):
         return f"Lower average risk ({_fmt(best.avg_risk)} vs {_fmt(runner.avg_risk)})"
     if _r(best.duration_s) != _r(runner.duration_s):
-        return f"Shorter duration ({_fmt(best.duration_s)} s vs {_fmt(runner.duration_s)} s)"
+        return f"Shorter travel time ({_fmt_duration(best.duration_s)} vs {_fmt_duration(runner.duration_s)})"
     return "Tied on every criterion; route ID breaks the tie"
 
 

@@ -7,6 +7,7 @@ from ranking import (
     NO_TRAVEL,
     SEVERE,
     RouteScore,
+    _fmt_duration,
     ScoredCheckpoint,
     rank_routes,
     recommend,
@@ -168,7 +169,13 @@ class TestRecommend:
 
     def test_reason_duration(self):
         result = recommend([rs("slow", duration=900), rs("fast", duration=600)])
-        assert result["reason"] == "Shorter duration (600.0 s vs 900.0 s)"
+        assert result["reason"] == "Shorter travel time (0h 10m vs 0h 15m)"
+
+    def test_fmt_duration(self):
+        assert _fmt_duration(58272.5) == "16h 11m"
+        assert _fmt_duration(3600) == "1h 0m"
+        assert _fmt_duration(3599) == "1h 0m"
+        assert _fmt_duration(0) == "0h 0m"
 
     def test_reason_route_id_tie(self):
         result = recommend([rs("b"), rs("a")])
