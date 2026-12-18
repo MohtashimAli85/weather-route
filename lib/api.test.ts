@@ -26,6 +26,35 @@ function jsonResponse(body: unknown, status = 200): Response {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});
+
+describe("API base URL", () => {
+  it("uses relative URLs when NEXT_PUBLIC_API_URL is unset", async () => {
+    vi.stubEnv("NEXT_PUBLIC_API_URL", "");
+    vi.resetModules();
+    const api = await import("@/lib/api");
+    const mock = vi.fn().mockResolvedValue(jsonResponse(planResponse));
+    vi.stubGlobal("fetch", mock);
+
+    await api.fetchPlan(request);
+
+    expect(mock.mock.calls[0][0]).toBe("/api/plan");
+  });
+
+  it("prefixes URLs with NEXT_PUBLIC_API_URL without a trailing slash", async () => {
+    vi.stubEnv("NEXT_PUBLIC_API_URL", "https://api.example.com/");
+    vi.resetModules();
+    const api = await import("@/lib/api");
+    const mock = vi.fn().mockImplementation(async () => jsonResponse({ ...planResponse, results: [] }));
+    vi.stubGlobal("fetch", mock);
+
+    await api.fetchPlan(request);
+    await api.searchPlaces("Dallas");
+
+    expect(mock.mock.calls[0][0]).toBe("https://api.example.com/api/plan");
+    expect(mock.mock.calls[1][0]).toBe("https://api.example.com/api/geocode?q=Dallas");
+  });
 });
 
 describe("fetchPlan", () => {
