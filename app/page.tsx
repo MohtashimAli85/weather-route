@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { OverlayHost } from "@ui-sdk/react/overlays";
 import { Toast, ToastTitle, toast } from "@ui-sdk/react/toast";
 import { HeatmapControls } from "@/components/heatmap-controls";
@@ -24,6 +24,15 @@ const ROUTE_LEGEND = [
   { label: "Other routes", color: "#6b7280" },
 ];
 
+const PLAN_STEPS = [
+  "Finding truck routes…",
+  "Checking weather along each route…",
+  "Scoring routes and risk…",
+  "Building the weather grid…",
+];
+
+const PLAN_STEP_INTERVAL_MS = 8000;
+
 const TRUCK_LEGEND = [
   { label: "Truck", background: "#111827", border: "#ffffff" },
   { label: "Truck resting", background: "#f59e0b", border: "#ffffff" },
@@ -36,12 +45,22 @@ export default function Home() {
   const [hour, setHour] = useState(0);
   const [showHeatmap, setShowHeatmap] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [stepIndex, setStepIndex] = useState(0);
   const controllerRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    if (!busy) return;
+    const id = setInterval(() => {
+      setStepIndex((index) => Math.min(index + 1, PLAN_STEPS.length - 1));
+    }, PLAN_STEP_INTERVAL_MS);
+    return () => clearInterval(id);
+  }, [busy]);
 
   const handlePlan = async (request: PlanRequest) => {
     controllerRef.current?.abort();
     const controller = new AbortController();
     controllerRef.current = controller;
+    setStepIndex(0);
     setBusy(true);
     try {
       const result = await fetchPlan(request, controller.signal);
@@ -176,7 +195,14 @@ export default function Home() {
                   <circle cx="12" cy="12" r="9" stroke="currentColor" strokeOpacity="0.25" strokeWidth="3" />
                   <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
                 </svg>
-                <p className="text-sm font-medium">Planning routes and checking the weather…</p>
+                <p className="text-sm font-medium">{PLAN_STEPS[stepIndex]}</p>
+                <ol className="flex flex-col items-center gap-1 text-xs text-foreground/70">
+                  {PLAN_STEPS.map((step, index) => (
+                    <li key={step} className={index === stepIndex ? "font-semibold" : "opacity-60"}>
+                      {step}
+                    </li>
+                  ))}
+                </ol>
                 <p className="text-xs opacity-70">This can take up to a minute.</p>
               </div>
             )}

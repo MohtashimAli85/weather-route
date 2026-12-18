@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { toast } from "@ui-sdk/react/toast";
@@ -126,13 +126,48 @@ describe("Home", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Submit stub" }));
 
-    expect(await screen.findByText("Planning routes and checking the weather…")).toBeTruthy();
+    expect(await screen.findByText("Finding truck routes…", { selector: "p" })).toBeTruthy();
     expect(screen.queryByText("Enter an origin, destination and departure to see route options.")).toBeNull();
 
     resolvePlan(PLAN);
 
     await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
-    expect(screen.queryByText("Planning routes and checking the weather…")).toBeNull();
+    expect(screen.queryByText("Finding truck routes…")).toBeNull();
+  });
+
+  it("advances the busy steps every 8 seconds and holds the last step", async () => {
+    vi.useFakeTimers();
+    let resolvePlan: (value: PlanResponse) => void = () => {};
+    vi.mocked(fetchPlan).mockImplementationOnce(
+      () =>
+        new Promise<PlanResponse>((resolve) => {
+          resolvePlan = resolve;
+        }),
+    );
+    try {
+      render(<Home />);
+
+      fireEvent.click(screen.getByRole("button", { name: "Submit stub" }));
+      expect(screen.getByText("Finding truck routes…", { selector: "p" })).toBeTruthy();
+
+      act(() => {
+        vi.advanceTimersByTime(8000);
+      });
+      expect(screen.getByText("Checking weather along each route…", { selector: "p" })).toBeTruthy();
+      expect(screen.getByRole("status").querySelectorAll("li")).toHaveLength(4);
+
+      act(() => {
+        vi.advanceTimersByTime(8000 * 5);
+      });
+      expect(screen.getByText("Building the weather grid…", { selector: "p" })).toBeTruthy();
+
+      await act(async () => {
+        resolvePlan(PLAN);
+      });
+      expect(screen.queryByRole("status")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("shows the hour summary and the truck position for the selected route", async () => {
