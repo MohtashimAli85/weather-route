@@ -3,7 +3,7 @@ import unittest
 import urllib.error
 from unittest.mock import patch
 
-from routing.client import DIRECTIONS_URL, RoutingError, Route, directions
+from routing.client import DIRECTIONS_URL, RoutingError, Route, Step, directions
 
 API_KEY = "test-secret-key-123"
 POINTS = [(52.52, 13.405), (52.5, 13.4), (52.48, 13.35)]
@@ -12,6 +12,24 @@ OK_BODY = {
         {
             "geometry": {"coordinates": [[13.405, 52.52], [13.4, 52.5], [13.35, 52.48]]},
             "properties": {"summary": {"distance": 4321.5, "duration": 612.25}},
+        }
+    ]
+}
+STEPS_BODY = {
+    "features": [
+        {
+            "geometry": {"coordinates": [[13.405, 52.52], [13.4, 52.5], [13.35, 52.48]]},
+            "properties": {
+                "summary": {"distance": 4321.5, "duration": 612.25},
+                "segments": [
+                    {
+                        "steps": [
+                            {"distance": 1200.0, "duration": 100.0, "way_points": [0, 3]},
+                            {"distance": 800.0, "duration": 60.0, "way_points": [3, 7]},
+                        ]
+                    }
+                ],
+            },
         }
     ]
 }
@@ -66,6 +84,16 @@ class DirectionsTest(unittest.TestCase):
                 duration_s=612.25,
             ),
         )
+
+    def test_steps_are_parsed_from_segments(self):
+        with patch("routing.client.urllib.request.urlopen", return_value=FakeResponse(STEPS_BODY)):
+            route = directions(POINTS, preference="fastest", api_key=API_KEY)
+        self.assertEqual(route.steps, (Step(0, 3, 1200.0, 100.0), Step(3, 7, 800.0, 60.0)))
+
+    def test_missing_segments_gives_no_steps(self):
+        with patch("routing.client.urllib.request.urlopen", return_value=FakeResponse(OK_BODY)):
+            route = directions(POINTS, preference="fastest", api_key=API_KEY)
+        self.assertEqual(route.steps, ())
 
     def test_http_error_raises_routing_error_without_key(self):
         error = urllib.error.HTTPError(DIRECTIONS_URL, 403, "Forbidden", None, None)
