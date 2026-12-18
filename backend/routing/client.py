@@ -12,10 +12,19 @@ class RoutingError(Exception):
 
 
 @dataclass(frozen=True)
+class Step:
+    start: int
+    end: int
+    distance_m: float
+    duration_s: float
+
+
+@dataclass(frozen=True)
 class Route:
     coords: tuple[tuple[float, float], ...]
     distance_m: float
     duration_s: float
+    steps: tuple[Step, ...] = ()
 
 
 def directions(points, *, preference, api_key, timeout=60.0):
@@ -64,7 +73,18 @@ def directions(points, *, preference, api_key, timeout=60.0):
         summary = feature["properties"]["summary"]
         distance_m = float(summary["distance"])
         duration_s = float(summary["duration"])
-    except (ValueError, KeyError, IndexError, TypeError):
+        segments = feature["properties"].get("segments", [])
+        steps = tuple(
+            Step(
+                start=int(step["way_points"][0]),
+                end=int(step["way_points"][1]),
+                distance_m=float(step["distance"]),
+                duration_s=float(step["duration"]),
+            )
+            for segment in segments
+            for step in segment.get("steps", [])
+        )
+    except (ValueError, KeyError, IndexError, TypeError, AttributeError):
         raise RoutingError("openrouteservice returned an unexpected response") from None
 
-    return Route(coords=coords, distance_m=distance_m, duration_s=duration_s)
+    return Route(coords=coords, distance_m=distance_m, duration_s=duration_s, steps=steps)

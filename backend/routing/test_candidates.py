@@ -10,10 +10,22 @@ from routing.candidates import (
     overlap_share,
     select_distinct,
 )
+from routing.client import Route, Step
 
 
 def route(coords):
     return types.SimpleNamespace(coords=coords)
+
+
+def plain_route(waypoints, preference):
+    return Route(
+        coords=tuple(waypoints),
+        distance_m=float(len(waypoints)),
+        duration_s=0.0,
+        steps=tuple(
+            Step(i, i + 1, 1.0, 1.0) for i in range(len(waypoints) - 1)
+        ),
+    )
 
 
 def line(lat0, lon0, lat1, lon1, n=50):
@@ -57,19 +69,11 @@ class BuildCandidatesTest(unittest.TestCase):
         def fake_fetch(waypoints, preference):
             with lock:
                 calls.append((list(waypoints), preference))
-            return (len(waypoints), preference)
+            return plain_route(waypoints, preference)
 
         results = build_candidates(origin, destination, fake_fetch)
 
-        self.assertEqual(
-            results,
-            [
-                (2, "fastest"),
-                (2, "shortest"),
-                (3, "fastest"),
-                (3, "fastest"),
-            ],
-        )
+        self.assertEqual([r.distance_m for r in results], [2.0, 2.0, 3.0, 3.0])
         left, right = detour_waypoints(origin, destination)
         expected = [
             ([origin, destination], "fastest"),
@@ -82,7 +86,7 @@ class BuildCandidatesTest(unittest.TestCase):
     def test_fetches_run_concurrently(self):
         def slow_fetch(waypoints, preference):
             time.sleep(0.2)
-            return (len(waypoints), preference)
+            return plain_route(waypoints, preference)
 
         start = time.perf_counter()
         build_candidates((32.78, -96.80), (29.76, -95.37), slow_fetch)
@@ -100,11 +104,43 @@ class BuildCandidatesTest(unittest.TestCase):
         def fetch(waypoints, preference):
             if len(waypoints) == 3 and preference == "fastest":
                 raise ValueError("detour failed")
-            return (len(waypoints), preference)
+            return plain_route(waypoints, preference)
 
         with self.assertRaises(ValueError) as ctx:
             build_candidates((32.78, -96.80), (29.76, -95.37), fetch)
         self.assertEqual(str(ctx.exception), "detour failed")
+
+    def test_detour_routes_are_trimmed_and_order_kept(self):
+        origin = (32.78, -96.80)
+        destination = (29.76, -95.37)
+
+        def fetch(waypoints, preference):
+            if len(waypoints) == 2:
+                return plain_route(waypoints, preference)
+            waypoint = waypoints[1]
+            lat, lon = waypoint
+            out = (lat + 0.05, lon)
+            near = (lat + 0.001, lon + 0.001)
+            coords = (waypoints[0], waypoint, out, near, waypoints[2])
+            steps = (
+                Step(0, 1, 1000.0, 100.0),
+                Step(1, 3, 2000.0, 200.0),
+                Step(3, 4, 500.0, 50.0),
+            )
+            return Route(coords=coords, distance_m=3500.0, duration_s=350.0, steps=steps)
+
+        fastest, shortest, left_route, right_route = build_candidates(origin, destination, fetch)
+
+        self.assertEqual(fastest.distance_m, 2.0)
+        self.assertEqual(shortest.distance_m, 2.0)
+        self.assertEqual(len(fastest.coords), 2)
+        for detour in (left_route, right_route):
+            self.assertEqual(len(detour.coords), 3)
+            self.assertEqual(detour.distance_m, 1500.0)
+            self.assertEqual(detour.duration_s, 150.0)
+            self.assertEqual(detour.steps, (Step(0, 1, 1000.0, 100.0), Step(1, 2, 500.0, 50.0)))
+        self.assertEqual(left_route.coords[1], detour_waypoints(origin, destination)[0])
+        self.assertEqual(right_route.coords[1], detour_waypoints(origin, destination)[1])
 
 
 class OverlapShareTest(unittest.TestCase):
