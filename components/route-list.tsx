@@ -12,9 +12,8 @@ export type RouteListProps = {
 };
 
 function formatDuration(seconds: number) {
-  const hours = Math.floor(seconds / 3600);
-  const minutes = Math.floor((seconds % 3600) / 60);
-  return `${hours}h ${minutes}m`;
+  const totalMinutes = Math.round(seconds / 60);
+  return `${Math.floor(totalMinutes / 60)}h ${totalMinutes % 60}m`;
 }
 
 export function RouteList({ routes, recommendation, selectedId, onSelect }: RouteListProps) {

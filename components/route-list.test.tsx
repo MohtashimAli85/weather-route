@@ -85,6 +85,18 @@ describe("RouteList", () => {
     expect(screen.queryByText(/incl\./)).toBeNull();
   });
 
+  it("rounds the driving duration to the nearest minute", () => {
+    render(<RouteList routes={[{ ...makeRoute("route-a", "Fastest"), duration_s: 66090 }]} recommendation={recommended} selectedId="route-a" onSelect={vi.fn()} />);
+
+    expect(screen.getByText(/12.3 mi · 18h 22m driving/)).toBeTruthy();
+  });
+
+  it("formats a 58260 second duration as 16h 11m", () => {
+    render(<RouteList routes={[{ ...makeRoute("route-a", "Fastest"), duration_s: 58260 }]} recommendation={recommended} selectedId="route-a" onSelect={vi.fn()} />);
+
+    expect(screen.getByText(/12.3 mi · 16h 11m driving/)).toBeTruthy();
+  });
+
   it("shows the total stop time when the route has stops", () => {
     const route: PlannedRoute = {
       ...makeRoute("route-a", "Fastest"),
