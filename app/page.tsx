@@ -11,6 +11,7 @@ import { ApiError, fetchPlan } from "@/lib/api";
 import { formatEta } from "@/lib/geojson";
 import { formatHourSummary, summarizeHour } from "@/lib/heatmap-summary";
 import { LEVEL_COLORS, LEVEL_LABELS, LEVEL_ORDER } from "@/lib/risk";
+import { jumpHour } from "@/lib/risk-strip";
 import { hourTime, truckPosition } from "@/lib/truck";
 import type { PlannedRoute, PlanRequest, PlanResponse } from "@/lib/types";
 
@@ -128,6 +129,10 @@ export default function Home() {
                   recommendation={plan.recommendation}
                   selectedId={selectedId ?? ""}
                   onSelect={setSelectedId}
+                  onJumpToTime={(routeId, etaIso) => {
+                    setSelectedId(routeId);
+                    setHour(jumpHour(etaIso, plan.heatmap.start));
+                  }}
                 />
               </div>
               <div className="flex flex-col gap-4 border-t border-foreground/10 pt-4">

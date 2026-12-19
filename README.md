@@ -52,6 +52,8 @@ Routes crossing a No Travel checkpoint rank below all others. Then: fewest Sever
 
 `app/`, `components/` and `lib/` are the Next.js 16 frontend: trip form (place search, departure, load, interval), route cards with selection and a do-not-drive banner, a MapLibre map (keyless OpenFreeMap style) with route lines, checkpoints and a heatmap layer, plus a 48-hour slider and heatmap toggle. The map loads with `next/dynamic` `ssr: false`.
 
+Each route card has a risk strip: a thin bar from start to destination coloured by checkpoint risk level, with break and rest markers. Hovering or focusing a stretch shows its miles, level, strongest weather factor and ETA; clicking it selects the route and moves the forecast slider to that hour (`lib/risk-strip.ts`, `components/risk-strip.tsx`).
+
 Not done: no browser test yet, Vercel or Hugging Face deployment not done, weather risk uses sampled Open-Meteo data (no historical).
 
 ## Running locally
