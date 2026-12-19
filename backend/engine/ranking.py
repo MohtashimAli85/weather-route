@@ -96,18 +96,18 @@ def _name(route_id: str, labels: dict[str, str] | None) -> str:
     return labels.get(route_id, route_id) if labels else route_id
 
 
-def _reason_against(best: RouteScore, other: RouteScore, name: str) -> str:
+def _reason_against(best: RouteScore, other: RouteScore, name: str) -> tuple[int, str]:
     if best.no_travel != other.no_travel:
-        return f"Avoids the no-travel checkpoint {name} crosses"
+        return 0, f"Avoids the no-travel checkpoint {name} crosses"
     if _r(best.severe_miles) != _r(other.severe_miles):
-        return f"Fewer severe miles than {name} ({_fmt(best.severe_miles)} vs {_fmt(other.severe_miles)})"
+        return 1, f"Fewer severe miles than {name} ({_fmt(best.severe_miles)} vs {_fmt(other.severe_miles)})"
     if _r(best.high_miles) != _r(other.high_miles):
-        return f"Fewer high-risk miles than {name} ({_fmt(best.high_miles)} vs {_fmt(other.high_miles)})"
+        return 2, f"Fewer high-risk miles than {name} ({_fmt(best.high_miles)} vs {_fmt(other.high_miles)})"
     if _r(best.avg_risk) != _r(other.avg_risk):
-        return f"Lower average risk than {name} ({_r(best.avg_risk):.2f} vs {_r(other.avg_risk):.2f})"
+        return 3, f"Lower average risk than {name} ({_r(best.avg_risk):.2f} vs {_r(other.avg_risk):.2f})"
     if _r(best.duration_s) != _r(other.duration_s):
-        return f"Shorter travel time than {name} ({_fmt_duration(best.duration_s)} vs {_fmt_duration(other.duration_s)})"
-    return f"Tied with {name} on every criterion; route ID breaks the tie"
+        return 4, f"Shorter travel time than {name} ({_fmt_duration(best.duration_s)} vs {_fmt_duration(other.duration_s)})"
+    return 5, f"Tied with {name} on every criterion; route ID breaks the tie"
 
 
 def recommend(scores: list[RouteScore], labels: dict[str, str] | None = None) -> dict:
@@ -124,5 +124,7 @@ def recommend(scores: list[RouteScore], labels: dict[str, str] | None = None) ->
     elif len(ranked) == 1:
         reason = "Only one route; nothing to compare against"
     else:
-        reason = " · ".join(_reason_against(best, other, _name(other.route_id, labels)) for other in ranked[1:])
+        parts = [_reason_against(best, other, _name(other.route_id, labels)) for other in ranked[1:]]
+        parts.sort(key=lambda part: part[0])
+        reason = " · ".join(text for _, text in parts)
     return {"best": best, "do_not_drive": do_not_drive, "reason": reason}
