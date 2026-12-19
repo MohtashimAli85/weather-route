@@ -3,12 +3,14 @@
 import { Radio, RadioGroup, RadioIndicator } from "@ui-sdk/react/radio";
 import { formatEta } from "@/lib/geojson";
 import type { PlannedRoute, Recommendation } from "@/lib/types";
+import { RiskStrip } from "@/components/risk-strip";
 
 export type RouteListProps = {
   routes: PlannedRoute[];
   recommendation: Recommendation;
   selectedId: string;
   onSelect: (id: string) => void;
+  onJumpToTime: (routeId: string, etaIso: string) => void;
 };
 
 function formatDuration(seconds: number) {
@@ -16,7 +18,7 @@ function formatDuration(seconds: number) {
   return `${Math.floor(totalMinutes / 60)}h ${totalMinutes % 60}m`;
 }
 
-export function RouteList({ routes, recommendation, selectedId, onSelect }: RouteListProps) {
+export function RouteList({ routes, recommendation, selectedId, onSelect, onJumpToTime }: RouteListProps) {
   const showRecommended = !recommendation.do_not_drive;
 
   return (
@@ -79,6 +81,7 @@ export function RouteList({ routes, recommendation, selectedId, onSelect }: Rout
                   <span className="text-sm font-medium">{route.score.avg_risk.toFixed(2)}</span>
                 </span>
               </span>
+              <RiskStrip route={route} onJump={onJumpToTime} />
             </span>
           </label>
         ))}

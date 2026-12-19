@@ -180,7 +180,19 @@ describe("Home", () => {
             [-96.8, 32.8],
             [-95.4, 29.8],
           ],
-          checkpoints: [{ eta: "2026-12-20T14:00:00+00:00" }],
+          checkpoints: [
+            {
+              index: 0,
+              lat: 32.8,
+              lon: -96.8,
+              mile: 0,
+              eta: "2026-12-20T14:00:00+00:00",
+              miles_covered: 0,
+              weather: { wind_mph: 0, rain_in_hr: 0, snow_in_hr: 0 },
+              levels: { wind: "low", rain: "low", snow: "low", load_adjusted_wind: "low", overall: "low" },
+              level: "low",
+            },
+          ],
         },
       ],
     } as unknown as PlanResponse;
