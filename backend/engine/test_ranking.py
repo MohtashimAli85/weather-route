@@ -231,16 +231,35 @@ class TestRecommend:
         )
         assert result["best"].route_id == "route-3"
         assert result["reason"] == (
-            "Shorter travel time than Alternate B (18h 3m vs 18h 19m) · "
-            "Lower average risk than Fastest (0.00 vs 0.10)"
+            "Lower average risk than Fastest (0.00 vs 0.10) · "
+            "Shorter travel time than Alternate B (18h 3m vs 18h 19m)"
         )
 
     def test_three_routes_reason_with_ids_when_no_labels(self):
         result = recommend([rs("c", avg=0.10), rs("b"), rs("a")])
         assert result["best"].route_id == "a"
         assert result["reason"] == (
-            "Tied with b on every criterion; route ID breaks the tie · "
-            "Lower average risk than c (0.00 vs 0.10)"
+            "Lower average risk than c (0.00 vs 0.10) · "
+            "Tied with b on every criterion; route ID breaks the tie"
+        )
+
+    def test_reason_same_criterion_keeps_ranked_order(self):
+        result = recommend([rs("c", severe=2), rs("b", severe=1), rs("a")])
+        assert result["best"].route_id == "a"
+        assert result["reason"] == (
+            "Fewer severe miles than b (0.0 vs 1.0) · Fewer severe miles than c (0.0 vs 2.0)"
+        )
+
+    def test_reason_lower_ranked_criterion_sorts_before_higher_ranked(self):
+        result = recommend([
+            rs("second", avg=0.8),
+            rs("third", severe=1, avg=0.1),
+            rs("best", avg=0.5),
+        ])
+        assert result["best"].route_id == "best"
+        assert result["reason"] == (
+            "Fewer severe miles than third (0.0 vs 1.0) · "
+            "Lower average risk than second (0.50 vs 0.80)"
         )
 
     def test_single_route_reason(self):
