@@ -190,9 +190,9 @@ def plan_routes(request, api_key, directions=None, forecast=None):
             }
         )
 
-    result = recommend(scores)
-    best = result["best"]
     labels = {route["id"]: route["label"] for route in routes}
+    result = recommend(scores, labels)
+    best = result["best"]
     return {
         "interval_miles": request.interval_miles,
         "routes": routes,

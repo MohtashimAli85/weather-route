@@ -114,7 +114,9 @@ Per route, `score_route` computes:
 `recommend` takes the first route in that order as `best`.
 - `do_not_drive` is true when every route has a no-travel checkpoint. In that case `reason` is `"The only route crosses a no-travel checkpoint; delaying departure is recommended"` (one route) or `"All N routes cross a no-travel checkpoint; delaying departure is recommended"`. The `best` route is still returned.
 - With one route and no no-travel checkpoint, `reason` is `"Only one route; nothing to compare against"`.
-- Otherwise `reason` explains the first criterion where the best route and the runner-up differ, for example `"Fewer severe miles (X vs Y)"`. Travel time is shown as `"Hh Mm"`. If every criterion ties, the reason is `"Tied on every criterion; route ID breaks the tie"`.
+- Otherwise `reason` has one part per other route, in ranked order. Each part compares the best route with that route on the first criterion where they differ, for example `"Fewer severe miles than Shortest (X vs Y)"`. Parts are joined with `" · "`. Route names come from the `labels` argument (route id to label, as in `plan/services.py`); a route without a label is shown by its id. Average risk is shown with 2 decimals and travel time as `"Hh Mm"`. If every criterion ties with a route, its part is `"Tied with <name> on every criterion; route ID breaks the tie"`.
+
+For three routes where the best (Alternate A) wins on time over Alternate B and on average risk over Fastest, `reason` is `"Shorter travel time than Alternate B (18h 3m vs 18h 19m) · Lower average risk than Fastest (0.00 vs 0.10)"`.
 
 `plan/services.py` sends `recommendation.route_id`, `label`, `do_not_drive` and `reason` to the response.
 
